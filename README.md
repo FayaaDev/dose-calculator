@@ -52,10 +52,8 @@ The UI defaults to:
 
 - Buffer: `15%`
 - Wastage: `5%`
-- Safety factor: `1.0`
-- Method: `standard`
 
-The advanced calculation method can be set to `conservative`, `standard`, or `optimistic`.
+Calculations use the standard method with a safety factor of `1.0`.
 
 ## Tech Stack
 

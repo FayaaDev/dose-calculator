@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { calculateCoverage, calculateSupply, type CalculationMethod, type CoverageResult, type SupplyResult } from "@/lib/calculations";
+import { calculateCoverage, calculateSupply, type CoverageResult, type SupplyResult } from "@/lib/calculations";
 import { medications, unitForMedication } from "@/lib/medications";
 
 type ActiveTab = "coverage" | "supply";
@@ -14,14 +14,8 @@ export default function DoseCalculator() {
   const [targetPatients, setTargetPatients] = useState("");
   const [buffer, setBuffer] = useState("15");
   const [wastage, setWastage] = useState("5");
-  const [safety, setSafety] = useState("1.0");
   const [buffer2, setBuffer2] = useState("15");
   const [wastage2, setWastage2] = useState("5");
-  const [safety2, setSafety2] = useState("1.0");
-  const [method, setMethod] = useState<CalculationMethod>("standard");
-  const [method2, setMethod2] = useState<CalculationMethod>("standard");
-  const [advanced, setAdvanced] = useState(true);
-  const [advanced2, setAdvanced2] = useState(false);
   const [coverageResults, setCoverageResults] = useState<CoverageResult[]>([]);
   const [supplyResults, setSupplyResults] = useState<SupplyResult[]>([]);
   const [error, setError] = useState("");
@@ -41,11 +35,6 @@ export default function DoseCalculator() {
     return Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 0;
   }
 
-  function readSafety(value: string) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? Math.min(5, Math.max(1, parsed)) : 1;
-  }
-
   function runCoverage() {
     setError("");
     if (selectedCoverage.length === 0) {
@@ -57,7 +46,7 @@ export default function DoseCalculator() {
       const medication = medications.find((item) => item.id === id);
       const amount = Number(stock[id]);
       if (!medication || !Number.isFinite(amount) || amount <= 0) return [];
-      return [calculateCoverage(medication, amount, readPercent(buffer), readPercent(wastage), readSafety(safety), method)];
+      return [calculateCoverage(medication, amount, readPercent(buffer), readPercent(wastage), 1, "standard")];
     });
 
     if (results.length === 0) {
@@ -84,7 +73,7 @@ export default function DoseCalculator() {
     const results = selectedSupply.flatMap((id) => {
       const medication = medications.find((item) => item.id === id);
       if (!medication) return [];
-      return [calculateSupply(medication, patients, readPercent(buffer2), readPercent(wastage2), readSafety(safety2), method2)];
+      return [calculateSupply(medication, patients, readPercent(buffer2), readPercent(wastage2), 1, "standard")];
     });
 
     setSupplyResults(results);
@@ -112,8 +101,6 @@ export default function DoseCalculator() {
     setStock({});
     setBuffer("15");
     setWastage("5");
-    setSafety("1.0");
-    setMethod("standard");
     setCoverageResults([]);
     setError("");
   }
@@ -154,11 +141,6 @@ export default function DoseCalculator() {
               </Panel>
             </div>
 
-            <Advanced open={advanced} onToggle={() => setAdvanced((value) => !value)}>
-              <NumberField label="عامل الأمان الإضافي" value={safety} onChange={setSafety} min={1} max={5} step="0.1" />
-              <MethodField value={method} onChange={setMethod} conservativeLabel="محافظ (تقدير أقل)" optimisticLabel="متفائل (تقدير أعلى)" />
-            </Advanced>
-
             <div className="action-row">
               <button className="calculate-btn" onClick={runCoverage} type="button">احسب تغطية المرضى</button>
               <button className="reset-btn" onClick={resetCoverage} type="button">إعادة تعيين</button>
@@ -178,11 +160,6 @@ export default function DoseCalculator() {
                 <MedicationList selected={selectedSupply} onToggle={(id) => toggleSelection(id, "supply")} stock={{}} onStockChange={() => undefined} />
               </Panel>
             </div>
-
-            <Advanced open={advanced2} onToggle={() => setAdvanced2((value) => !value)}>
-              <NumberField label="عامل الأمان الإضافي" value={safety2} onChange={setSafety2} min={1} max={5} step="0.1" />
-              <MethodField value={method2} onChange={setMethod2} conservativeLabel="محافظ (تقدير أعلى)" optimisticLabel="متفائل (تقدير أقل)" />
-            </Advanced>
 
             <div className="action-row">
               <button className="calculate-btn" onClick={runSupply} type="button">احسب المخزون المطلوب</button>
@@ -209,19 +186,6 @@ function NumberField({ label, value, onChange, min, max, step }: { label: string
   );
 }
 
-function MethodField({ value, onChange, conservativeLabel, optimisticLabel }: { value: CalculationMethod; onChange: (value: CalculationMethod) => void; conservativeLabel: string; optimisticLabel: string }) {
-  return (
-    <label className="field">
-      <span>طريقة الحساب</span>
-      <select value={value} onChange={(event) => onChange(event.target.value as CalculationMethod)}>
-        <option value="conservative">{conservativeLabel}</option>
-        <option value="standard">معياري</option>
-        <option value="optimistic">{optimisticLabel}</option>
-      </select>
-    </label>
-  );
-}
-
 function MedicationList({ selected, onToggle, stock, onStockChange, showStock = false }: { selected: string[]; onToggle: (id: string) => void; stock: Record<string, string>; onStockChange: (id: string, value: string) => void; showStock?: boolean }) {
   return (
     <div className="medication-selector">
@@ -243,15 +207,6 @@ function MedicationList({ selected, onToggle, stock, onStockChange, showStock = 
         );
       })}
     </div>
-  );
-}
-
-function Advanced({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: React.ReactNode }) {
-  return (
-    <section className="advanced-options">
-      <button className="advanced-title" onClick={onToggle} type="button">خيارات متقدمة <span>{open ? "−" : "+"}</span></button>
-      {open ? <div className="advanced-grid">{children}</div> : null}
-    </section>
   );
 }
 
